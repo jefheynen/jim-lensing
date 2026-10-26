@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jimlensing"
+version = "0.1.0"
+description = "GPU-accelerated Bayesian inference for lensed gravitational waves"
+requires-python = ">=3.12"
+dependencies = [
+    "jimgw==0.4.0",
+    "ripplegw==0.2.1",
+    "blackjax==1.6.2",
+    "jax==0.11.2",
+    "jaxlib==0.11.2",
+    "scipy>=1.17.1",
+]
+
+[tool.setuptools.packages.find]
+include = ["jimlensing*"]
