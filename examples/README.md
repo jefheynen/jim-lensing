@@ -1,5 +1,3 @@
-# Point-mass run example
-
 Run all commands from the repository root
 
 ## 1. Build the interpolation table
