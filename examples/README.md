@@ -1,4 +1,4 @@
-# Jim-lensing example
+# Point-mass run example
 
 Run all commands from the repository root
 
