@@ -1,14 +1,13 @@
-"""Point-lensed Jim/Ripple IMRPhenomD, with interchangeable F backends."""
 from jimgw.core.single_event.waveform import RippleIMRPhenomD
 
 from ..models.point_mass.amplification import DirectAmplification
 
 
 class LensedIMRPhenomD(RippleIMRPhenomD):
-    """Use native Ripple parameters (including eta), plus M_lens and y.
+    """
+    Lensed wrapper around the IMRPhenomD waveform model in ripple.
 
     M_lens is the redshifted lens mass in solar masses; frequency is in Hz.
-    Convert q to eta with Jim's likelihood transform, not inside the model.
     Parameters
     ----------
     f_ref : float
