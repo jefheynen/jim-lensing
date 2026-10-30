@@ -1,5 +1,6 @@
-from . import point_mass
+from . import point_mass, phenomenological
 
 __all__ = [
-    "point_mass"
+    "point_mass",
+    "phenomenological"
 ]

@@ -560,14 +560,14 @@ def amplification_factor(w, y, chunk_size=10000):
     Returns
     -------
     jnp.array
-        Conjugated amplification factor.
+        Amplification factor.
     """
     w = jnp.asarray(w, dtype=jnp.float64)
     values = wave_u_chunked(w.reshape(-1)/2, y, chunk_size=chunk_size)
     return jnp.conj(values).reshape(w.shape)
 
 
-class DirectAmplification:
+class AmplificationFactor:
     """
     Amplification factor F(f, M_L, y)
     with frequency f in Hz and redshifted lens mass in solar masses.
@@ -576,16 +576,19 @@ class DirectAmplification:
     ---------------
     frequency : array
         Frequencies in Hz.
-    M_lens : float
-        Redshifted lens mass in solar masses.
-    y : float
-        Dimensionless source position.
+    parameters : dict
+        Must contain redshifted lens mass in solar masses M_L
+        and dimensionless source offset y.
+
 
     Returns
     -------
     jnp.array
-        Conjugated amplification factor.
+        Amplification factor.
     """
-    def __call__(self, frequency, M_lens, y):
-        w = 8*jnp.pi*MSUN_SECONDS*M_lens*frequency
-        return amplification_factor(w, y)
+
+    parameter_names = ("M_lens", "y")
+
+    def __call__(self, frequency, parameters):
+        w = 8*jnp.pi*MSUN_SEC*parameters["M_lens"]*frequency
+        return amplification_factor(w, parameters["y"])
