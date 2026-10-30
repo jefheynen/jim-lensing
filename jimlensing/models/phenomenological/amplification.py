@@ -20,7 +20,7 @@ def phenomenological_parameter_names(num_images):
     return (*mu, *dt, *n)
 
 
-def phenomenological_amplification(frequency, mu_rel, dt, morse):
+def phenomenological_amplification(frequency, mu_rel, dt, morse, active=None):
     """
     Sum of images, each with a magnification, time delay and Morse phase.
 
@@ -34,6 +34,8 @@ def phenomenological_amplification(frequency, mu_rel, dt, morse):
         Time delays relative to the first image, in seconds.
     morse : array, shape (K,)
         Morse indices.
+    active : array, shape (K,), optional
+        1 for images that contribute, 0 for images that are switched off.
 
     Returns
     -------
@@ -43,6 +45,8 @@ def phenomenological_amplification(frequency, mu_rel, dt, morse):
     f = jnp.asarray(frequency)[:, None]
     phase = -2j*jnp.pi*f*dt[None, :] + 1j*jnp.pi*morse[None, :]
     mags = jnp.sqrt(jnp.abs(mu_rel))
+    if active is not None:
+        mags = mags*active
     return jnp.sum(mags[None, :]*jnp.exp(phase), axis=1)
 
 
@@ -56,14 +60,17 @@ class PhenomenologicalAmplification:
         Number of images, at least 1.
     """
 
-    def __init__(self, num_images=2):
+    def __init__(self, num_images=2, variable_num_images = True):
         if num_images < 1:
             raise ValueError("num_images must be >= 1")
         self.num_images = num_images
+        self.variable_num_images = variable_num_images
 
     @property
     def parameter_names(self):
-        return phenomenological_parameter_names(self.num_images)
+        names = phenomenological_parameter_names(self.num_images)
+        return (('N',) + names) if self.variable_num_images else names
+
 
     def __call__(self, frequency, parameters):
         """
@@ -87,4 +94,7 @@ class PhenomenologicalAmplification:
         steps = jnp.array([0.0] + [parameters[f"dt{i}"] for i in range(1, K)])
         dt = jnp.cumsum(steps)
         morse = jnp.array([parameters[f"n{i}"] for i in range(K)])
-        return phenomenological_amplification(frequency, mu, dt, morse)
+        active = None
+        if self.variable_num_images:
+            active = (jnp.arange(K) < parameters['N']).astype(mu.dtype)
+        return phenomenological_amplification(frequency, mu, dt, morse, active)
