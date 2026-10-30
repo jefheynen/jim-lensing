@@ -100,6 +100,7 @@ class SplineAmplification:
     coefficients : complex array, shape (n_w, n_y)
         Spline coefficients.
     """
+
     def __init__(self, filename):
         with np.load(filename) as data:
             self.t_w = jnp.asarray(data['t_w'])
@@ -125,5 +126,8 @@ class SplineAmplification:
         valid = (w >= self.t_w[5]) & (w <= self.t_w[-6]) & (y >= self.t_y[5]) & (y <= self.t_y[-6])
         return jnp.where(valid, value, jnp.nan+1j*jnp.nan)
 
-    def __call__(self, frequency, M_lens, y):
-        return self.evaluate_w(8*jnp.pi*MSUN_SEC*M_lens*frequency, y)
+    parameter_names = ("M_lens", "y")
+
+    def __call__(self, frequency, parameters):
+        w = 8*jnp.pi*MSUN_SEC*parameters["M_lens"]*frequency
+        return self.evaluate_w(w, parameters["y"])

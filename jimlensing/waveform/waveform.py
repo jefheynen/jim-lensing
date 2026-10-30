@@ -1,36 +1,32 @@
 from jimgw.core.single_event.waveform import RippleIMRPhenomD
 
-from ..models.point_mass.amplification import DirectAmplification
-
 
 class LensedIMRPhenomD(RippleIMRPhenomD):
     """
-    Lensed wrapper around the IMRPhenomD waveform model in ripple.
+    IMRPhenomD waveform multiplied by the amplification factor of a lens model.
 
-    M_lens is the redshifted lens mass in solar masses; frequency is in Hz.
+    Uses native Ripple parameters (including eta), plus the parameters of the
+    lens model. Convert q to eta with Jim's likelihood transform, not inside
+    the model. Frequency is in Hz.
+
     Parameters
     ----------
+    lens_model : object
+        Amplification factor with a parameter_names attribute and a
+        __call__(frequency, parameters) method.
     f_ref : float
         Reference frequency in Hz.
-    amplification: callable, optional
-        Specifies which amplification to be used (Interpolated or direct).
     """
 
-    def __init__(
-            self,
-            amplification=None,
-            f_ref=20.0
-        ):
+    def __init__(self, lens_model, f_ref=20.0):
         super().__init__(f_ref=f_ref)
-        self.amplification = (
-            DirectAmplification() if amplification is None else amplification
-        )
+        self.lens_model = lens_model
 
     @property
     def parameter_names(self):
-        return super().parameter_names + ('M_lens', 'y')
+        return tuple(super().parameter_names) + tuple(self.lens_model.parameter_names)
 
     def __call__(self, frequency, parameters):
         polarizations = super().__call__(frequency, parameters)
-        factor = self.amplification(frequency, parameters['M_lens'], parameters['y'])
-        return {name: factor * strain for name, strain in polarizations.items()}
+        factor = self.lens_model(frequency, parameters)
+        return {name: factor*strain for name, strain in polarizations.items()}
