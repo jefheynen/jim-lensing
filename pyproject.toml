@@ -16,5 +16,8 @@ dependencies = [
     "scipy>=1.17.1",
 ]
 
+[project.optional-dependencies]
+cuda = ["jax[cuda12]==0.11.2"]
+
 [tool.setuptools.packages.find]
 include = ["jimlensing*"]
