@@ -50,7 +50,7 @@ def phenomenological_amplification(frequency, mu_rel, dt, morse, active=None):
     return jnp.sum(mags[None, :]*jnp.exp(phase), axis=1)
 
 
-class PhenomenologicalAmplification:
+class AmplificationFactor:
     """
     Phenomenological model with num_images images.
 

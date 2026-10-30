@@ -1,3 +1,3 @@
-from .waveform import LensedIMRPhenomD
+from .waveform import LensedIMRPhenomD, LensedNRSur
 
-__all__ = ["LensedIMRPhenomD"]
+__all__ = ["LensedIMRPhenomD", "LensedNRSur"]
