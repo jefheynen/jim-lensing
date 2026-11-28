@@ -1,5 +1,6 @@
 """
-Injection and recovery example run with Jim-lensing.
+Injection and recovery example run with Jim-lensing. First build the 
+table with build_table.py.
 Usage: python examples/single_injection.py --table tables/interpolation.npz
 """
 import argparse
@@ -93,7 +94,6 @@ def main():
         ),
     )
     print("everything loaded. time to sample")
-    return
     started = time.perf_counter()
     jim.sample()
     print('Elapsed seconds:', time.perf_counter()-started)
