@@ -33,6 +33,16 @@ class PhenomenologicalTransform(NtoMTransform):
         out.update({f'n{i}': jnp.minimum(jnp.floor(3.0*x[f'u_n{i}']), 2.0)/2.0 for i in range(K)})
         return out
 
+    def backward(self, y):
+        K = self.max_images
+        x = dict(y)
+        x["u_N"] = (y.pop("N") - 0.5)/K
+        for i in range(1, K):
+            x[f"log10_mu_rel{i}"] = jnp.log10(x.pop(f"mu_rel{i}"))
+        for i in range(K):
+            x[f"u_n{i}"] = (2.0*x.pop(f"n{i}") + 0.5)/3.0
+        return x
+
 class SpinSphericalToCartesianTransform(NtoMTransform):
     """
     Maps spin magnitudes and angles to Cartesian spin components.

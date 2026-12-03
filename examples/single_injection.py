@@ -1,5 +1,5 @@
 """
-Point-mass lensed injection and recovery with Jim-lensing (GW-JAX-Team Jim, main).
+Point-mass lensed injection and recovery.
 Without --table the amplification factor is computed directly; with --table it is
 interpolated from a table made with build_table.py (faster).
 
@@ -85,6 +85,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--table', help='Use the interpolation table instead of direct amplification factor computation')
     parser.add_argument('--asd-dir', type=Path, default=ASD_DIR, help='Directory containing the H/L/V ASD text files')
+    parser.add_argument('--check-only', action='store_true', help='Inject and evaluate the likelihood; do not sample')
     args = parser.parse_args()
     print('JAX devices:', jax.devices())
     prior, transforms, truth, likelihood = make_problem(args.table, args.asd_dir)
@@ -100,7 +101,9 @@ def main():
             max_mcmc=5000, termination_dlogz=0.1,
         ),
     )
-    print("everything loaded. time to sample")
+    if args.check_only:
+        print('everything loaded. no recovery')
+        return
     started = time.perf_counter()
     jim.sample()
     print('Elapsed seconds:', time.perf_counter()-started)
