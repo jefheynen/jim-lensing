@@ -1,6 +1,7 @@
-from .amplification import AmplificationFactor, amplification_factor
+from .amplification import AmplificationFactor, amplification_factor, SplineAmplification
 
 __all__ = [
     'amplification_factor',
-    'AmplificationFactor'
+    'AmplificationFactor',
+    'SplineAmplification'
 ]

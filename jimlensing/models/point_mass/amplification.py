@@ -9,6 +9,9 @@ import jax
 import jax.numpy as jnp
 from jax import lax
 
+import numpy as np
+from ...interpolation.interpolation import basis
+
 _x64_flag = os.environ.get("JIMLENSING_USE_X64", os.environ.get("JAX_ENABLE_X64", "1"))
 USE_X64 = _x64_flag.lower() in ("1", "true", "yes", "on")
 
@@ -592,3 +595,59 @@ class AmplificationFactor:
     def __call__(self, frequency, parameters):
         w = 8*jnp.pi*MSUN_SEC*parameters["M_lens"]*frequency
         return amplification_factor(w, parameters["y"])
+
+@jax.tree_util.register_pytree_node_class
+class SplineAmplification:
+    """
+    Amplification factor F(f, M_L, y) from a precomputed quintic spline table.
+
+    Loads the knots and coefficients written by build_table and evaluates the
+    spline.
+
+    The class is registered as a JAX PyTree with the knot and coefficient
+    arrays as leaves, so an instance can be passed as an argument to jitted
+    or vmapped functions.
+
+    Parameters
+    ----------
+    filename : str
+        .npz file produced by build_table.
+
+    Attributes
+    ----------
+    t_w, t_y : array
+        Knot vectors in w and y.
+    coefficients : complex array, shape (n_w, n_y)
+        Spline coefficients.
+    """
+
+    def __init__(self, filename):
+        with np.load(filename) as data:
+            self.t_w = jnp.asarray(data['t_w'])
+            self.t_y = jnp.asarray(data['t_y'])
+            self.coefficients = jnp.asarray(data['coefficients'])
+
+    def tree_flatten(self):
+        return (self.t_w, self.t_y, self.coefficients), None
+
+    @classmethod
+    def tree_unflatten(cls, auxiliary, arrays):
+        obj = object.__new__(cls)
+        obj.t_w, obj.t_y, obj.coefficients = arrays
+        return obj
+
+    def evaluate_w(self, w, y):
+        w, y = jnp.asarray(w), jnp.asarray(y)
+        iw, bw = basis(w, self.t_w)
+        iy, by = basis(y, self.t_y)
+        patch = self.coefficients[iw[..., :, None], iy[..., None, :]]
+        value = jnp.sum(patch*bw[..., :, None]*by[..., None, :], axis=(-2, -1))
+        # Out-of-table queries are not valid waveform values; do not extrapolate.
+        valid = (w >= self.t_w[5]) & (w <= self.t_w[-6]) & (y >= self.t_y[5]) & (y <= self.t_y[-6])
+        return jnp.where(valid, value, jnp.nan+1j*jnp.nan)
+
+    parameter_names = ("M_lens", "y")
+
+    def __call__(self, frequency, parameters):
+        w = 8*jnp.pi*MSUN_SEC*parameters["M_lens"]*frequency
+        return self.evaluate_w(w, parameters["y"])

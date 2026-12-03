@@ -26,7 +26,6 @@ from jimgw.core.single_event.likelihood import TransientLikelihoodFD
 from jimgw.core.single_event.transforms import MassRatioToSymmetricMassRatioTransform
 from jimgw.core.single_event.waveform import RippleIMRPhenomD
 from jimgw.samplers.config import BlackJAXNSAWConfig
-from jimlensing.interpolation import SplineAmplification
 from jimlensing.models import point_mass
 from jimlensing.waveform import LensedWaveform
 
@@ -65,7 +64,7 @@ def make_problem(table=None, asd_dir=ASD_DIR):
     truth = {name: samples[0] for name, samples in prior.sample(keys[0], 1).items()}
     physical_truth = MassRatioToSymmetricMassRatioTransform.forward(truth)
 
-    amplification = SplineAmplification(table) if table else point_mass.AmplificationFactor()
+    amplification = point_mass.SplineAmplification(table) if table else point_mass.AmplificationFactor()
     waveform = LensedWaveform(RippleIMRPhenomD(f_ref=F_REF), amplification)
 
     detectors = [get_H1(), get_L1(), get_V1()]

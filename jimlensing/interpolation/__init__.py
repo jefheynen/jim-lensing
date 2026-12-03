@@ -1,3 +1,3 @@
-from .interpolation import SplineAmplification, build_table
+from .interpolation import build_table, basis
 
-__all__ = ["SplineAmplification", "build_table"]
+__all__ = ["build_table", "basis"]
