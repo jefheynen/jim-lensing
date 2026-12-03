@@ -1,6 +1,8 @@
 """
-Injection and recovery example run with Jim-lensing. First build the 
-table with build_table.py.
+Point-mass lensed injection and recovery with Jim-lensing (GW-JAX-Team Jim, main).
+Without --table the amplification factor is computed directly; with --table it is
+interpolated from a table made with build_table.py (faster).
+
 Usage: python examples/single_injection.py --table tables/interpolation.npz
 """
 import argparse
@@ -8,6 +10,8 @@ from pathlib import Path
 import time
 
 import jax
+jax.config.update('jax_enable_x64', True)
+
 import jax.numpy as jnp
 import numpy as np
 
@@ -20,13 +24,16 @@ from jimgw.core.transforms import (
 from jimgw.core.single_event.detector import get_H1, get_L1, get_V1
 from jimgw.core.single_event.likelihood import TransientLikelihoodFD
 from jimgw.core.single_event.transforms import MassRatioToSymmetricMassRatioTransform
+from jimgw.core.single_event.waveform import RippleIMRPhenomD
 from jimgw.samplers.config import BlackJAXNSAWConfig
-from jimlensing.waveform import LensedIMRPhenomD
 from jimlensing.interpolation import SplineAmplification
+from jimlensing.models import point_mass
+from jimlensing.waveform import LensedWaveform
 
-jax.config.update('jax_enable_x64', True)
 ASD_DIR = Path(__file__).resolve().parents[1]/'data/asds'
 ASD_FILES = dict(H1='aLIGO_O4_high_asd.txt', L1='aLIGO_O4_high_asd.txt', V1='AdV_asd.txt')
+DURATION, SAMPLING_FREQUENCY, TRIGGER_TIME = 4., 4096., 1126259642.413
+F_MIN, F_MAX, F_REF = 20., 1024., 20.
 
 
 def make_problem(table=None, asd_dir=ASD_DIR):
@@ -54,22 +61,23 @@ def make_problem(table=None, asd_dir=ASD_DIR):
         )),
     ]
 
-    keys = jax.random.split(jax.random.key(20260921), 4)
+    keys = jax.random.split(jax.random.key(20260921), 2)
     truth = {name: samples[0] for name, samples in prior.sample(keys[0], 1).items()}
     physical_truth = MassRatioToSymmetricMassRatioTransform.forward(truth)
-    waveform = LensedIMRPhenomD(SplineAmplification(table) if table else None)
 
-    duration, sample_rate, gps = 4., 4096., 1126259642.413
+    amplification = SplineAmplification(table) if table else point_mass.AmplificationFactor()
+    waveform = LensedWaveform(RippleIMRPhenomD(f_ref=F_REF), amplification)
+
     detectors = [get_H1(), get_L1(), get_V1()]
-    for detector, key in zip(detectors, keys[1:]):
+    for detector in detectors:
         detector.load_and_set_psd(asd_file=str(asd_dir/ASD_FILES[detector.name]))
-        detector.inject_signal(
-            duration=duration, sampling_frequency=sample_rate, trigger_time=gps,
-            waveform_model=waveform, parameters=physical_truth,
-            f_min=20., f_max=1024., zero_noise=False, rng_key=key,
+        detector.simulate_and_set_noise(
+            duration=DURATION, sampling_frequency=SAMPLING_FREQUENCY,
+            trigger_time=TRIGGER_TIME, f_min=F_MIN, f_max=F_MAX, rng_key=keys[1],
         )
+        detector.inject_signal(waveform, physical_truth)
     likelihood = TransientLikelihoodFD(
-        detectors, waveform=waveform, trigger_time=gps, f_min=20., f_max=1024.,
+        detectors, waveform=waveform, f_min=F_MIN, f_max=F_MAX,
     )
     return prior, transforms, truth, likelihood
 
@@ -90,7 +98,7 @@ def main():
         periodic=['phase_c_unit', 'psi_unit', 'ra_unit'], seed=20260922,
         sampler_config=BlackJAXNSAWConfig(
             n_live=1000, n_delete_frac=0.5, n_target=60,
-            max_mcmc=5000, max_proposals=1000, termination_dlogz=0.1,
+            max_mcmc=5000, termination_dlogz=0.1,
         ),
     )
     print("everything loaded. time to sample")
